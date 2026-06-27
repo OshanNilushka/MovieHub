@@ -4,105 +4,102 @@ import axios from 'axios';
 
 function Dashboard() {
   const [movies, setMovies] = useState([]);
+  const [user, setUser] = useState(null);
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({ title: '', description: '', posterUrl: '', trailerUrl: '', genre: '', releaseYear: '', rating: '', language: 'English', quality: 'WEB-DL' });
 
-  // Security Check: Admin කෙනෙක් නෙවෙයි නම් හරවලා යවනවා
-  const user = JSON.parse(localStorage.getItem('user'));
   useEffect(() => {
-    if (!user || user.role !== 'admin') {
-      alert("Access Denied! Adminලාට විතරයි! 🛑");
+    // Admin ද කියලා check කරනවා ආරක්ෂාවට
+    const storedUser = localStorage.getItem('user');
+    const parsedUser = storedUser ? JSON.parse(storedUser) : null;
+
+    if (!parsedUser || parsedUser.role !== 'admin') {
       navigate('/');
-    } else {
-      fetchMovies();
+      return;
     }
-  }, []);
 
-  const fetchMovies = () => {
-    axios.get('http://localhost:5000/api/movies').then(res => setMovies(res.data));
-  };
+    setUser(parsedUser);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const movieData = {
-      ...formData,
-      adminKey: 'SuddasMovieHub2026',
-      genre: formData.genre.split(',').map(g => g.trim()),
-      releaseYear: parseInt(formData.releaseYear),
-      rating: parseFloat(formData.rating)
-    };
-
-    axios.post('http://localhost:5000/api/movies/add', movieData)
-      .then(() => {
-        alert("Movie Added! 🎉");
-        fetchMovies();
-        setFormData({ title: '', description: '', posterUrl: '', trailerUrl: '', genre: '', releaseYear: '', rating: '', language: 'English', quality: 'WEB-DL' });
-      }).catch(() => alert("Error adding movie ❌"));
-  };
-
-  const handleDelete = (id) => {
-    if(window.confirm("සිරාවටම මේ ෆිල්ම් එක මකන්නද ඕනේ? 🗑️")) {
-      axios.delete(`http://localhost:5000/api/movies/delete/${id}`)
-        .then(() => { alert("Deleted!"); fetchMovies(); });
-    }
-  };
+    // Database එකේ තියෙන Movies ටික Dashboard එකට ගන්නවා Manage කරන්න
+    axios.get('http://localhost:5000/api/movies')
+      .then((res) => setMovies(res.data))
+      .catch((err) => console.error(err));
+  }, [navigate]);
 
   return (
-    <div className="min-h-screen bg-neutral-950 text-white p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div className="min-h-screen bg-neutral-950 text-white p-6 pt-24 max-w-7xl mx-auto">
       
-      {/* Add Movie Form Box */}
-      <div className="bg-neutral-900 border border-neutral-800 p-5 rounded-xl h-fit space-y-4">
-        <div className="flex justify-between items-center">
-          <h2 className="text-sm font-black uppercase tracking-wider text-red-500">Add New Movie Panel</h2>
-          <button onClick={() => navigate('/')} className="text-xs bg-neutral-800 px-2.5 py-1 rounded">Back Home</button>
+      {/* Dashboard Top Row */}
+      <div className="flex justify-between items-center mb-8 border-b border-neutral-900 pb-5">
+        <div>
+          <h2 className="text-2xl font-black uppercase tracking-wider text-neutral-100">Admin Dashboard</h2>
+          <p className="text-xs text-neutral-500 font-medium mt-1">Manage your website catalog and content uploads.</p>
         </div>
-        <form onSubmit={handleSubmit} className="space-y-3 text-xs">
-          <input type="text" placeholder="Movie Title" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} required className="w-full bg-neutral-950 border border-neutral-800 p-2 rounded text-white" />
-          <textarea placeholder="Description" rows="2" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} required className="w-full bg-neutral-950 border border-neutral-800 p-2 rounded text-white resize-none" />
-          <input type="url" placeholder="Poster Image URL" value={formData.posterUrl} onChange={e => setFormData({...formData, posterUrl: e.target.value})} required className="w-full bg-neutral-950 border border-neutral-800 p-2 rounded text-white" />
-          
-          <div className="grid grid-cols-2 gap-2">
-            <input type="number" placeholder="Release Year" value={formData.releaseYear} onChange={e => setFormData({...formData, releaseYear: e.target.value})} required className="w-full bg-neutral-950 border border-neutral-800 p-2 rounded text-white" />
-            <input type="number" step="0.1" placeholder="IMDb Rating (e.g., 7.5)" value={formData.rating} onChange={e => setFormData({...formData, rating: e.target.value})} required className="w-full bg-neutral-950 border border-neutral-800 p-2 rounded text-white" />
-          </div>
-
-          <input type="text" placeholder="Genres (Comma separated)" value={formData.genre} onChange={e => setFormData({...formData, genre: e.target.value})} required className="w-full bg-neutral-950 border border-neutral-800 p-2 rounded text-white" />
-          
-          <div className="grid grid-cols-2 gap-2">
-            <select value={formData.language} onChange={e => setFormData({...formData, language: e.target.value})} className="w-full bg-neutral-950 border border-neutral-800 p-2 rounded text-white">
-              <option value="English">English</option>
-              <option value="Sinhala">Sinhala</option>
-              <option value="Tamil">Tamil</option>
-              <option value="Hindi">Hindi</option>
-            </select>
-            <select value={formData.quality} onChange={e => setFormData({...formData, quality: e.target.value})} className="w-full bg-neutral-950 border border-neutral-800 p-2 rounded text-white">
-              <option value="WEB-DL">WEB-DL</option>
-              <option value="BluRay">BluRay</option>
-              <option value="HDTV">HDTV</option>
-            </select>
-          </div>
-
-          <button type="submit" className="w-full bg-red-600 font-bold p-2.5 rounded uppercase tracking-wider text-xs">Save Movie</button>
-        </form>
+        <button 
+          onClick={() => alert("Add Movie Modal/Page handle locally")} 
+          className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider px-5 py-2.5 rounded shadow-lg shadow-blue-600/10 transition"
+        >
+          + Add New Movie
+        </button>
       </div>
 
-      {/* Movies Control List Box */}
-      <div className="lg:col-span-2 bg-neutral-900 border border-neutral-800 p-5 rounded-xl space-y-4">
-        <h2 className="text-sm font-black uppercase tracking-wider text-neutral-400">Manage Uploaded Content ({movies.length})</h2>
-        <div className="space-y-2 max-h-[75vh] overflow-y-auto pr-2">
-          {movies.map(m => (
-            <div key={m._id} className="flex justify-between items-center bg-neutral-950 border border-neutral-800 p-3 rounded">
-              <div className="flex items-center gap-3">
-                <img src={m.posterUrl} className="w-10 h-12 object-cover rounded" />
-                <div>
-                  <h4 className="text-xs font-bold">{m.title}</h4>
-                  <span className="text-[10px] text-neutral-500">{m.releaseYear} | {m.language} | ⭐ {m.rating}</span>
-                </div>
-              </div>
-              <button onClick={() => handleDelete(m._id)} className="bg-red-950 text-red-400 hover:bg-red-900 text-[10px] font-bold px-3 py-1.5 rounded border border-red-900/50 transition">Delete</button>
-            </div>
-          ))}
+      {/* Analytics Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+        <div className="bg-neutral-900 border border-neutral-900/60 p-5 rounded-lg">
+          <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest">Total Movies</span>
+          <h3 className="text-3xl font-black text-white mt-1">{movies.length}</h3>
         </div>
+        <div className="bg-neutral-900 border border-neutral-900/60 p-5 rounded-lg">
+          <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest">System Status</span>
+          <h3 className="text-3xl font-black text-green-500 mt-1">Online</h3>
+        </div>
+        <div className="bg-neutral-900 border border-neutral-900/60 p-5 rounded-lg">
+          <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest">Current Admin</span>
+          <h3 className="text-xl font-black text-blue-500 mt-2 truncate">👋 {user?.username}</h3>
+        </div>
+      </div>
+
+      {/* Movies Management Table */}
+      <div className="bg-neutral-900 border border-neutral-900/60 rounded-xl overflow-hidden">
+        <div className="p-4 border-b border-neutral-800 bg-neutral-900/50">
+          <h4 className="text-xs font-bold text-neutral-400 uppercase tracking-wider">Uploaded Content List</h4>
+        </div>
+
+        {movies.length === 0 ? (
+          <p className="p-6 text-center text-xs text-neutral-500">No movies found in database.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-neutral-800 text-neutral-500 uppercase font-bold bg-neutral-950/20">
+                  <th className="p-4">Poster</th>
+                  <th className="p-4">Title</th>
+                  <th className="p-4">Year</th>
+                  <th className="p-4">Language</th>
+                  <th className="p-4">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {/* 🚨 මෙතන තමයි සැබෑ single mapping එකක් වෙන්නේ, content එක double/triple වෙන්න බෑ */}
+                {movies.map((movie) => (
+                  <tr key={movie._id} className="border-b border-neutral-800 hover:bg-neutral-900/40 transition">
+                    <td className="p-4">
+                      <img src={movie.posterUrl} alt="" className="w-10 h-14 object-cover rounded bg-neutral-950" />
+                    </td>
+                    <td className="p-4 font-bold text-neutral-200 uppercase tracking-wide">{movie.title}</td>
+                    <td className="p-4 text-neutral-400">{movie.releaseYear}</td>
+                    <td className="p-4"><span className="bg-red-600/10 text-red-500 px-2 py-0.5 rounded text-[10px] font-bold uppercase">{movie.language}</span></td>
+                    <td className="p-4">
+                      <div className="flex gap-2">
+                        <button className="bg-neutral-800 hover:bg-neutral-700 font-bold text-[10px] uppercase px-3 py-1.5 rounded transition">Edit</button>
+                        <button className="bg-red-600/10 hover:bg-red-600 text-red-500 hover:text-white font-bold text-[10px] uppercase px-3 py-1.5 rounded transition">Delete</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
 
     </div>
