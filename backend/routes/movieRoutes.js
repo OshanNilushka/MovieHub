@@ -1,36 +1,40 @@
 const express = require('express');
 const router = express.Router();
-const Movie = require('../models/Movie'); // අපි කලින් හදපු Movie Model එක
+const Movie = require('../models/Movie');
 
-// 1. GET ALL MOVIES (Database එකේ තියෙන ඔක්කොම movies ටික ගන්න)
+// 1. Get All Movies
 router.get('/', async (req, res) => {
-    try {
-        const movies = await Movie.find();
-        res.status(200).json(movies);
-    } catch (err) {
-        res.status(500).json({ message: 'Server Error', error: err.message });
-    }
+  try {
+    const movies = await Movie.find().sort({ createdAt: -1 }); // අලුත්ම ඒවා උඩට එනවා
+    res.status(200).json(movies);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-// 2. ADD A NEW MOVIE (Database එකට අලුත් movie එකක් ඇතුල් කරන්න)
+// 2. Add New Movie (Admin විතරයි)
 router.post('/add', async (req, res) => {
-    const { title, description, posterUrl, trailerUrl, genre, releaseYear } = req.body;
+  const { adminKey } = req.body;
+  if (adminKey !== 'SuddasMovieHub2026') {
+    return res.status(403).json({ message: "Access Denied! ❌" });
+  }
+  try {
+    const newMovie = new Movie(req.body);
+    const savedMovie = await newMovie.save();
+    res.status(201).json(savedMovie);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
 
-    try {
-        const newMovie = new Movie({
-            title,
-            description,
-            posterUrl,
-            trailerUrl,
-            genre,
-            releaseYear
-        });
-
-        const savedMovie = await newMovie.save();
-        res.status(201).json({ message: 'Movie added successfully! 🎬', movie: savedMovie });
-    } catch (err) {
-        res.status(400).json({ message: 'Error adding movie', error: err.message });
-    }
+// 3. Delete Movie (Dashboard එකෙන් ලේසියෙන්ම මකන්න)
+router.delete('/delete/:id', async (req, res) => {
+  try {
+    await Movie.findByIdAndDelete(req.params.id);
+    res.status(200).json({ message: 'Movie deleted successfully! 🗑️' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 module.exports = router;
