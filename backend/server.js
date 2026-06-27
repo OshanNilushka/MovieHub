@@ -12,6 +12,7 @@ app.use(express.json());
 
 // Routes Connection
 app.use('/api/movies', require('./routes/movieRoutes'));
+app.use('/api/auth', require('./routes/authRoutes'));
 
 // Test Route
 app.get('/', (req, res) => {
