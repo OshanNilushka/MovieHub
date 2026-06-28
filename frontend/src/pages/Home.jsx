@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import HeroAndFilters from '../components/HeroAndFilters';
 
@@ -6,6 +7,16 @@ import HeroAndFilters from '../components/HeroAndFilters';
 function Home() {
   const [movies, setMovies] = useState([]);
   const [filteredMovies, setFilteredMovies] = useState([]);
+  const navigate = useNavigate();
+
+  const handleMovieClick = (movieId) => {
+    const user = localStorage.getItem('user');
+    if (!user) {
+      navigate('/login', { state: { from: `/movies/${movieId}` } });
+    } else {
+      navigate(`/movies/${movieId}`);
+    }
+  };
   
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGenre, setSelectedGenre] = useState('All');
@@ -83,6 +94,7 @@ function Home() {
             {filteredMovies.map((movie) => (
               <div 
                 key={movie._id} 
+                onClick={() => handleMovieClick(movie._id)}
                 className="group relative bg-neutral-900 border border-neutral-900/60 hover:border-neutral-800 rounded-lg overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1.5 shadow-lg hover:shadow-2xl hover:shadow-black/50"
               >
                 <div className="relative aspect-[2/3] w-full overflow-hidden bg-neutral-950">

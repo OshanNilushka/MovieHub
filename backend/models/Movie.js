@@ -9,7 +9,11 @@ const MovieSchema = new mongoose.Schema({
   releaseYear: { type: Number, required: true },
   rating: { type: Number, default: 0 }, // IMDB Rating එක (e.g., 5.8)
   language: { type: String, default: 'English' }, // Sinhala, English, Tamil
-  quality: { type: String, default: 'WEB-DL' } // WEB-DL, BluRay, HD
+  quality: { type: String, default: 'WEB-DL' }, // WEB-DL, BluRay, HD
+  cast: [{ type: String }],
+  releaseDate: { type: String },
+  streamingUrl: { type: String },
+  downloadUrl: { type: String }
 }, { timestamps: true });
 
-module.exports = mongoose.Schema.apps?.Movie || mongoose.model('Movie', MovieSchema);
+module.exports = mongoose.models.Movie || mongoose.model('Movie', MovieSchema);

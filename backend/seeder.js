@@ -9,7 +9,11 @@ const MovieSchema = new mongoose.Schema({
   releaseYear: { type: Number, required: true },
   rating: { type: Number, default: 0 },
   language: { type: String, default: 'English' },
-  quality: { type: String, default: 'WEB-DL' }
+  quality: { type: String, default: 'WEB-DL' },
+  cast: [{ type: String }],
+  releaseDate: { type: String },
+  streamingUrl: { type: String },
+  downloadUrl: { type: String }
 }, { timestamps: true });
 
 const Movie = mongoose.models.Movie || mongoose.model('Movie', MovieSchema);
@@ -78,8 +82,44 @@ const seedDatabase = async () => {
     console.log("⏳ Clearing existing database content...");
     await Movie.deleteMany({}); // පරණ දත්ත ඔක්කොම මකලා clean කරනවා
 
-    console.log("⏳ Inserting 50 premium movies...");
-    await Movie.insertMany(moviesData);
+    console.log("⏳ Enriched 50 premium movies with cast, release date, download link and trailer stream...");
+    
+    const enrichedMovies = moviesData.map((movie, index) => {
+      // realistic casts for top movies, dummy for others
+      let cast = ["John Doe", "Jane Smith", "Bob Johnson"];
+      if (movie.title === "Interstellar") cast = ["Matthew McConaughey", "Anne Hathaway", "Jessica Chastain", "Michael Caine"];
+      else if (movie.title === "Inception") cast = ["Leonardo DiCaprio", "Joseph Gordon-Levitt", "Elliot Page", "Tom Hardy"];
+      else if (movie.title === "The Dark Knight") cast = ["Christian Bale", "Heath Ledger", "Aaron Eckhart", "Maggie Gyllenhaal"];
+      else if (movie.title === "Avatar: The Way of Water") cast = ["Sam Worthington", "Zoe Saldana", "Sigourney Weaver", "Kate Winslet"];
+      else if (movie.title === "Joker") cast = ["Joaquin Phoenix", "Robert De Niro", "Zazie Beetz"];
+      else if (movie.title === "Oppenheimer") cast = ["Cillian Murphy", "Emily Blunt", "Matt Damon", "Robert Downey Jr."];
+      else if (movie.title === "Gladiator") cast = ["Russell Crowe", "Joaquin Phoenix", "Connie Nielsen"];
+      else if (movie.title === "The Matrix") cast = ["Keanu Reeves", "Laurence Fishburne", "Carrie-Anne Moss"];
+      else if (movie.title === "Machan") cast = ["Dharmapriya Dias", "Gihan de Chickera", "Namal Jayasinghe"];
+
+      // Setup Youtube Embed URLs for first 15 movies, leave others undefined to simulate streaming availability
+      let streamingUrl = undefined;
+      if (index % 3 !== 2) {
+        // assign embeddable trailers
+        if (movie.title === "Interstellar") streamingUrl = "https://www.youtube.com/embed/zSWdZVtXT7E";
+        else if (movie.title === "Inception") streamingUrl = "https://www.youtube.com/embed/YoHD9XEInc0";
+        else if (movie.title === "The Dark Knight") streamingUrl = "https://www.youtube.com/embed/EXeTwQWrcwY";
+        else if (movie.title === "Oppenheimer") streamingUrl = "https://www.youtube.com/embed/uYPbbksJxIg";
+        else if (movie.title === "Dune: Part Two") streamingUrl = "https://www.youtube.com/embed/Way9Dexny3w";
+        else streamingUrl = "https://www.youtube.com/embed/dQw4w9WgXcQ"; // Rickroll for placeholder video
+      }
+
+      return {
+        ...movie,
+        cast,
+        releaseDate: `${movie.releaseYear}-11-07`,
+        streamingUrl,
+        downloadUrl: `https://archive.org/download/mock-movie-download/${movie.title.toLowerCase().replace(/[^a-z0-9]/g, '-')}.mp4`
+      };
+    });
+
+    console.log("⏳ Inserting movies...");
+    await Movie.insertMany(enrichedMovies);
 
     console.log("🔥 Successfully Seeded 50 Premium Movies directly to MongoDB Atlas! 🎉");
     process.exit(0);

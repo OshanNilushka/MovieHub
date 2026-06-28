@@ -12,6 +12,19 @@ router.get('/', async (req, res) => {
   }
 });
 
+// 1.5. Get Single Movie by ID
+router.get('/:id', async (req, res) => {
+  try {
+    const movie = await Movie.findById(req.params.id);
+    if (!movie) {
+      return res.status(404).json({ message: "Movie not found! ❌" });
+    }
+    res.status(200).json(movie);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 2. Add New Movie (Admin විතරයි)
 router.post('/add', async (req, res) => {
   const { adminKey } = req.body;

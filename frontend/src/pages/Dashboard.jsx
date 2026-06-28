@@ -8,7 +8,7 @@ function Dashboard() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Admin ද කියලා check කරනවා ආරක්ෂාවට
+
     const storedUser = localStorage.getItem('user');
     const parsedUser = storedUser ? JSON.parse(storedUser) : null;
 
@@ -19,7 +19,7 @@ function Dashboard() {
 
     setUser(parsedUser);
 
-    // Database එකේ තියෙන Movies ටික Dashboard එකට ගන්නවා Manage කරන්න
+    
     axios.get('http://localhost:5000/api/movies')
       .then((res) => setMovies(res.data))
       .catch((err) => console.error(err));

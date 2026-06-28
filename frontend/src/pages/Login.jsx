@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 
 function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const fromPath = location.state?.from || '/';
 
   const handleLogin = (e) => {
     e.preventDefault();
@@ -13,7 +16,7 @@ function Login() {
       .then((res) => {
         alert(res.data.message);
         localStorage.setItem('user', JSON.stringify(res.data.user)); // Session එක Save කරනවා
-        navigate('/');
+        navigate(fromPath, { replace: true });
       })
       .catch((err) => alert(err.response?.data?.message || "Login Error ❌"));
   };
