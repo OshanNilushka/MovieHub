@@ -6,16 +6,81 @@ function Register() {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState({});
   const navigate = useNavigate();
+
+  // Client-side Validation Checks
+  const validate = () => {
+    const newErrors = {};
+    const trimmedUsername = username.trim();
+
+    if (!trimmedUsername) {
+      newErrors.username = 'Username is required! ❌';
+    } else if (trimmedUsername.length < 3) {
+      newErrors.username = 'Username must be at least 3 characters! ❌';
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email) {
+      newErrors.email = 'Email address is required! ❌';
+    } else if (!emailRegex.test(email)) {
+      newErrors.email = 'Enter a valid email address! ❌';
+    }
+
+    if (!password) {
+      newErrors.password = 'Password is required! ❌';
+    } else if (password.length < 6) {
+      newErrors.password = 'Password must be at least 6 characters! ❌';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleEmailChange = (val) => {
+    setEmail(val);
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!val) {
+      setErrors(prev => ({ ...prev, email: 'Email address is required! ❌' }));
+    } else if (!emailRegex.test(val)) {
+      setErrors(prev => ({ ...prev, email: 'Enter a valid email address! ❌' }));
+    } else {
+      setErrors(prev => ({ ...prev, email: 'Email format is valid! ✔️' }));
+    }
+  };
+
+  const getEmailBorderClass = () => {
+    if (!email) return 'border-neutral-800 hover:border-neutral-700/80 focus:border-red-600 focus:ring-red-600';
+    if (errors.email && errors.email.includes('✔️')) {
+      return 'border-green-600 focus:border-green-600 focus:ring-green-600';
+    }
+    if (errors.email && errors.email.includes('❌')) {
+      return 'border-red-600 focus:border-red-600 focus:ring-red-600';
+    }
+    return 'border-neutral-800 hover:border-neutral-700/80 focus:border-red-600 focus:ring-red-600';
+  };
 
   const handleRegister = (e) => {
     e.preventDefault();
-    axios.post('http://localhost:5000/api/auth/register', { username, email, password, role: 'member' })
+    if (!validate()) return;
+
+    axios.post('http://localhost:5000/api/auth/register', { username, email, password })
       .then((res) => {
         alert(res.data.message);
         navigate('/login');
       })
-      .catch((err) => alert(err.response?.data?.message || "Registration Error ❌"));
+      .catch((err) => {
+        const errMsg = err.response?.data?.message || "Registration Error ❌";
+        alert(errMsg);
+        // Map backend errors if needed
+        if (errMsg.toLowerCase().includes('email')) {
+          setErrors(prev => ({ ...prev, email: errMsg }));
+        } else if (errMsg.toLowerCase().includes('username')) {
+          setErrors(prev => ({ ...prev, username: errMsg }));
+        } else if (errMsg.toLowerCase().includes('password')) {
+          setErrors(prev => ({ ...prev, password: errMsg }));
+        }
+      });
   };
 
   return (
@@ -60,12 +125,19 @@ function Register() {
               <input 
                 type="text" 
                 value={username} 
-                onChange={(e) => setUsername(e.target.value)} 
-                required 
-                className="w-full bg-neutral-950/60 border border-neutral-800 hover:border-neutral-700/80 focus:border-red-600 focus:ring-1 focus:ring-red-600 rounded-lg pl-10 pr-4 py-3 text-xs text-white placeholder-neutral-600 focus:outline-none transition duration-200" 
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  if (errors.username) setErrors(prev => ({ ...prev, username: '' }));
+                }} 
+                className={`w-full bg-neutral-950/60 border ${
+                  errors.username ? 'border-red-600 focus:border-red-600 focus:ring-red-600' : 'border-neutral-800 hover:border-neutral-700/80 focus:border-red-600 focus:ring-red-600'
+                } focus:ring-1 rounded-lg pl-10 pr-4 py-3 text-xs text-white placeholder-neutral-600 focus:outline-none transition duration-200`}
                 placeholder="Username" 
               />
             </div>
+            {errors.username && (
+              <p className="text-[10px] text-red-500 font-bold tracking-wide mt-1">{errors.username}</p>
+            )}
           </div>
 
           {/* Email field */}
@@ -80,12 +152,16 @@ function Register() {
               <input 
                 type="email" 
                 value={email} 
-                onChange={(e) => setEmail(e.target.value)} 
-                required 
-                className="w-full bg-neutral-950/60 border border-neutral-800 hover:border-neutral-700/80 focus:border-red-600 focus:ring-1 focus:ring-red-600 rounded-lg pl-10 pr-4 py-3 text-xs text-white placeholder-neutral-600 focus:outline-none transition duration-200" 
+                onChange={(e) => handleEmailChange(e.target.value)} 
+                className={`w-full bg-neutral-950/60 border ${getEmailBorderClass()} focus:ring-1 rounded-lg pl-10 pr-4 py-3 text-xs text-white placeholder-neutral-600 focus:outline-none transition duration-200`}
                 placeholder="your@email.com" 
               />
             </div>
+            {errors.email && (
+              <p className={`text-[10px] font-bold tracking-wide mt-1 ${
+                errors.email.includes('✔️') ? 'text-green-500' : 'text-red-500'
+              }`}>{errors.email}</p>
+            )}
           </div>
 
           {/* Password field */}
@@ -100,12 +176,19 @@ function Register() {
               <input 
                 type="password" 
                 value={password} 
-                onChange={(e) => setPassword(e.target.value)} 
-                required 
-                className="w-full bg-neutral-950/60 border border-neutral-800 hover:border-neutral-700/80 focus:border-red-600 focus:ring-1 focus:ring-red-600 rounded-lg pl-10 pr-4 py-3 text-xs text-white placeholder-neutral-600 focus:outline-none transition duration-200" 
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (errors.password) setErrors(prev => ({ ...prev, password: '' }));
+                }} 
+                className={`w-full bg-neutral-950/60 border ${
+                  errors.password ? 'border-red-600 focus:border-red-600 focus:ring-red-600' : 'border-neutral-800 hover:border-neutral-700/80 focus:border-red-600 focus:ring-red-600'
+                } focus:ring-1 rounded-lg pl-10 pr-4 py-3 text-xs text-white placeholder-neutral-600 focus:outline-none transition duration-200`}
                 placeholder="••••••••" 
               />
             </div>
+            {errors.password && (
+              <p className="text-[10px] text-red-500 font-bold tracking-wide mt-1">{errors.password}</p>
+            )}
           </div>
 
           {/* Submit Button */}
