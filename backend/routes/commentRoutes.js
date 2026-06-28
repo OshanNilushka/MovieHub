@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Comment = require('../models/Comment');
+const { protect } = require('../middleware/authMiddleware');
 
 // 1. Get all comments for a movie
 router.get('/movie/:movieId', async (req, res) => {
@@ -12,19 +13,20 @@ router.get('/movie/:movieId', async (req, res) => {
   }
 });
 
-// 2. Add a comment to a movie
-router.post('/movie/:movieId', async (req, res) => {
-  const { content, userId, username } = req.body;
-  if (!content || !userId || !username) {
-    return res.status(400).json({ message: 'Content, userId, and username are required! ❌' });
+// 2. Add a comment to a movie (Authenticated)
+router.post('/movie/:movieId', protect, async (req, res) => {
+  const { content } = req.body;
+  
+  if (!content || content.trim() === '') {
+    return res.status(400).json({ message: 'Comment content cannot be empty! ❌' });
   }
 
   try {
     const newComment = new Comment({
       movie: req.params.movieId,
-      user: userId,
-      username,
-      content
+      user: req.user._id,
+      username: req.user.username,
+      content: content.trim()
     });
     const savedComment = await newComment.save();
     res.status(201).json(savedComment);
@@ -33,11 +35,12 @@ router.post('/movie/:movieId', async (req, res) => {
   }
 });
 
-// 3. Edit a comment
-router.put('/:commentId', async (req, res) => {
-  const { content, userId } = req.body;
-  if (!content || !userId) {
-    return res.status(400).json({ message: 'Content and userId are required! ❌' });
+// 3. Edit a comment (Authenticated & Owner Only)
+router.put('/:commentId', protect, async (req, res) => {
+  const { content } = req.body;
+
+  if (!content || content.trim() === '') {
+    return res.status(400).json({ message: 'Comment content cannot be empty! ❌' });
   }
 
   try {
@@ -47,11 +50,11 @@ router.put('/:commentId', async (req, res) => {
     }
 
     // Verify ownership
-    if (comment.user.toString() !== userId) {
+    if (comment.user.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: 'Access Denied! You can only edit your own comments. ❌' });
     }
 
-    comment.content = content;
+    comment.content = content.trim();
     const updatedComment = await comment.save();
     res.status(200).json(updatedComment);
   } catch (err) {
@@ -59,13 +62,8 @@ router.put('/:commentId', async (req, res) => {
   }
 });
 
-// 4. Delete a comment
-router.delete('/:commentId', async (req, res) => {
-  const { userId } = req.body; // Expect userId to be passed in request body
-  if (!userId) {
-    return res.status(400).json({ message: 'userId is required to delete comment! ❌' });
-  }
-
+// 4. Delete a comment (Authenticated & Owner Only)
+router.delete('/:commentId', protect, async (req, res) => {
   try {
     const comment = await Comment.findById(req.params.commentId);
     if (!comment) {
@@ -73,7 +71,7 @@ router.delete('/:commentId', async (req, res) => {
     }
 
     // Verify ownership
-    if (comment.user.toString() !== userId) {
+    if (comment.user.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: 'Access Denied! You can only delete your own comments. ❌' });
     }
 

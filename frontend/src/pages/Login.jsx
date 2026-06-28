@@ -5,20 +5,73 @@ import axios from 'axios';
 function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [errors, setErrors] = useState({});
   const navigate = useNavigate();
   const location = useLocation();
 
   const fromPath = location.state?.from || '/';
 
+  const validate = () => {
+    const newErrors = {};
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!email) {
+      newErrors.email = 'Email address is required! ❌';
+    } else if (!emailRegex.test(email)) {
+      newErrors.email = 'Enter a valid email address! ❌';
+    }
+
+    if (!password) {
+      newErrors.password = 'Password is required! ❌';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleEmailChange = (val) => {
+    setEmail(val);
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!val) {
+      setErrors(prev => ({ ...prev, email: 'Email address is required! ❌' }));
+    } else if (!emailRegex.test(val)) {
+      setErrors(prev => ({ ...prev, email: 'Enter a valid email address! ❌' }));
+    } else {
+      setErrors(prev => ({ ...prev, email: 'Email format is valid! ✔️' }));
+    }
+  };
+
+  const getEmailBorderClass = () => {
+    if (!email) return 'border-neutral-800 hover:border-neutral-700/80 focus:border-red-600 focus:ring-red-600';
+    if (errors.email && errors.email.includes('✔️')) {
+      return 'border-green-600 focus:border-green-600 focus:ring-green-600';
+    }
+    if (errors.email && errors.email.includes('❌')) {
+      return 'border-red-600 focus:border-red-600 focus:ring-red-600';
+    }
+    return 'border-neutral-800 hover:border-neutral-700/80 focus:border-red-600 focus:ring-red-600';
+  };
+
   const handleLogin = (e) => {
     e.preventDefault();
+    if (!validate()) return;
+
     axios.post('http://localhost:5000/api/auth/login', { email, password })
       .then((res) => {
         alert(res.data.message);
+        localStorage.setItem('token', res.data.token); // JWT Token එක Save කරනවා
         localStorage.setItem('user', JSON.stringify(res.data.user)); // Session එක Save කරනවා
         navigate(fromPath, { replace: true });
       })
-      .catch((err) => alert(err.response?.data?.message || "Login Error ❌"));
+      .catch((err) => {
+        const errMsg = err.response?.data?.message || "Login Error ❌";
+        alert(errMsg);
+        if (errMsg.toLowerCase().includes('email')) {
+          setErrors(prev => ({ ...prev, email: errMsg }));
+        } else if (errMsg.toLowerCase().includes('password') || errMsg.toLowerCase().includes('වැරදියි')) {
+          setErrors(prev => ({ ...prev, password: 'Email or password is incorrect! ❌' }));
+        }
+      });
   };
 
   return (
@@ -63,12 +116,16 @@ function Login() {
               <input 
                 type="email" 
                 value={email} 
-                onChange={(e) => setEmail(e.target.value)} 
-                required 
-                className="w-full bg-neutral-950/60 border border-neutral-800 hover:border-neutral-700/80 focus:border-red-600 focus:ring-1 focus:ring-red-600 rounded-lg pl-10 pr-4 py-3 text-xs text-white placeholder-neutral-600 focus:outline-none transition duration-200" 
+                onChange={(e) => handleEmailChange(e.target.value)} 
+                className={`w-full bg-neutral-950/60 border ${getEmailBorderClass()} focus:ring-1 rounded-lg pl-10 pr-4 py-3 text-xs text-white placeholder-neutral-600 focus:outline-none transition duration-200`} 
                 placeholder="your@email.com" 
               />
             </div>
+            {errors.email && (
+              <p className={`text-[10px] font-bold tracking-wide mt-1 ${
+                errors.email.includes('✔️') ? 'text-green-500' : 'text-red-500'
+              }`}>{errors.email}</p>
+            )}
           </div>
 
           {/* Password field */}
@@ -83,12 +140,19 @@ function Login() {
               <input 
                 type="password" 
                 value={password} 
-                onChange={(e) => setPassword(e.target.value)} 
-                required 
-                className="w-full bg-neutral-950/60 border border-neutral-800 hover:border-neutral-700/80 focus:border-red-600 focus:ring-1 focus:ring-red-600 rounded-lg pl-10 pr-4 py-3 text-xs text-white placeholder-neutral-600 focus:outline-none transition duration-200" 
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (errors.password) setErrors(prev => ({ ...prev, password: '' }));
+                }} 
+                className={`w-full bg-neutral-950/60 border ${
+                  errors.password ? 'border-red-600 focus:border-red-600 focus:ring-red-600' : 'border-neutral-800 hover:border-neutral-700/80 focus:border-red-600 focus:ring-red-600'
+                } focus:ring-1 rounded-lg pl-10 pr-4 py-3 text-xs text-white placeholder-neutral-600 focus:outline-none transition duration-200`} 
                 placeholder="••••••••" 
               />
             </div>
+            {errors.password && (
+              <p className="text-[10px] text-red-500 font-bold tracking-wide mt-1">{errors.password}</p>
+            )}
           </div>
 
           {/* Submit Button */}

@@ -27,14 +27,20 @@ function CommentsSection({ movieId, currentUser }) {
   // Add Comment
   const handleAddComment = async (e) => {
     e.preventDefault();
-    if (!newComment.trim()) return;
+    const trimmedComment = newComment.trim();
+    if (!trimmedComment) return;
+
+    const token = localStorage.getItem('token');
+    if (!token) {
+      alert("Please log in to post comments! ❌");
+      return;
+    }
 
     try {
-      const res = await axios.post(`http://localhost:5000/api/comments/movie/${movieId}`, {
-        content: newComment,
-        userId: currentUser.id,
-        username: currentUser.username
-      });
+      const res = await axios.post(`http://localhost:5000/api/comments/movie/${movieId}`, 
+        { content: trimmedComment },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
       setComments([res.data, ...comments]);
       setNewComment('');
     } catch (err) {
@@ -44,13 +50,17 @@ function CommentsSection({ movieId, currentUser }) {
 
   // Edit Comment Submit
   const handleEditSubmit = async (commentId) => {
-    if (!editingContent.trim()) return;
+    const trimmedEditingContent = editingContent.trim();
+    if (!trimmedEditingContent) return;
+
+    const token = localStorage.getItem('token');
+    if (!token) return;
 
     try {
-      const res = await axios.put(`http://localhost:5000/api/comments/${commentId}`, {
-        content: editingContent,
-        userId: currentUser.id
-      });
+      const res = await axios.put(`http://localhost:5000/api/comments/${commentId}`, 
+        { content: trimmedEditingContent },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
       setComments(comments.map(c => c._id === commentId ? res.data : c));
       setEditingCommentId(null);
       setEditingContent('');
@@ -63,9 +73,12 @@ function CommentsSection({ movieId, currentUser }) {
   const handleDeleteComment = async (commentId) => {
     if (!window.confirm('Are you sure you want to delete this comment? 🗑️')) return;
 
+    const token = localStorage.getItem('token');
+    if (!token) return;
+
     try {
       await axios.delete(`http://localhost:5000/api/comments/${commentId}`, {
-        data: { userId: currentUser.id }
+        headers: { Authorization: `Bearer ${token}` }
       });
       setComments(comments.filter(c => c._id !== commentId));
     } catch (err) {

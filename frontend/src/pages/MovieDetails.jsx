@@ -13,7 +13,8 @@ function MovieDetails() {
   useEffect(() => {
     // 🛡️ Access Control: check if logged in
     const storedUser = localStorage.getItem('user');
-    if (!storedUser) {
+    const token = localStorage.getItem('token');
+    if (!storedUser || !token) {
       // Redirect to login if user is guest
       navigate('/login', { state: { from: `/movies/${id}` }, replace: true });
       return;
